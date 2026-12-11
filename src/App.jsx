@@ -39,6 +39,7 @@ function App() {
               <Route path="register" element={<RegisterPage />} />
               {/* Everything inside ProtectedRoute needs a signed-in user */}
               <Route element={<ProtectedRoute />}>
+                <Route path="favourites" element={<FavouritesPage />} />
                 <Route path="cart" element={<CartPage />} />
                 <Route path="orders" element={<OrdersPage />} />
               </Route>

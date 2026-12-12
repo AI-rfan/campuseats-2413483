@@ -1,8 +1,14 @@
 import MenuItemCard from '../components/MenuItemCard.jsx'
+import { ErrorMessage, Loading } from '../components/Status.jsx'
 import { useCart } from '../hooks/useCart.js'
+import { useVendors } from '../hooks/useVendor.js'
 
 function FavouritesPage() {
   const { favourites, addToCart, removeFavourite } = useCart()
+  const { vendors, loading, error, reload } = useVendors()
+
+  if (loading) return <Loading message="Loading favourites..." />
+  if (error) return <ErrorMessage message={error} onRetry={reload} />
 
   if (favourites.length === 0) {
     return (
@@ -12,18 +18,34 @@ function FavouritesPage() {
     )
   }
 
+  // Favourites are saved as item ids under ce-favs-<uid>, so look them up in
+  // the vendor menus to show their full details again.
+  const savedItems = vendors.flatMap((vendor) =>
+    vendor.menu
+      .filter((item) => favourites.includes(item.id))
+      .map((item) => ({ item, vendor: { id: vendor.id, name: vendor.name } })),
+  )
+
+  if (savedItems.length === 0) {
+    return (
+      <p className="muted">
+        Your saved items are not on any menu right now.
+      </p>
+    )
+  }
+
   return (
     <section>
       <h2 className="section-title">Your favourites</h2>
       <div className="grid">
-        {favourites.map((favourite) => (
+        {savedItems.map(({ item, vendor }) => (
           <MenuItemCard
-            key={favourite.item.id}
-            item={favourite.item}
-            vendor={{ id: favourite.vendorId, name: favourite.vendorName }}
+            key={item.id}
+            item={item}
+            vendor={vendor}
             onAdd={addToCart}
             isFavourite
-            onToggleFavourite={() => removeFavourite(favourite.item.id)}
+            onToggleFavourite={() => removeFavourite(item.id)}
           />
         ))}
       </div>

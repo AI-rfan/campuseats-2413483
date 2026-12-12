@@ -3,7 +3,6 @@ import { useCart } from '../hooks/useCart.js'
 
 function MenuList({
   items,
-  vendor,
   emptyMessage = 'No items on this menu yet.',
 }) {
   const { addToCart, isFavourite, toggleFavourite } = useCart()
@@ -20,7 +19,7 @@ function MenuList({
           item={item}
           onAdd={addToCart}
           isFavourite={isFavourite(item.id)}
-          onToggleFavourite={() => toggleFavourite(item, vendor)}
+          onToggleFavourite={() => toggleFavourite(item.id)}
         />
       ))}
     </div>

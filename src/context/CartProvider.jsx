@@ -1,10 +1,20 @@
+import { useAuth } from "../hooks/useAuth.js";
 import { useLocalStorage } from "../hooks/useLocalStorage.js";
 import { CartContext } from "./cart-context.js";
 
 function CartProvider({ children }) {
+  const { user } = useAuth();
+
   const [cart, setCart] = useLocalStorage("cart", []);
   const [orders, setOrders] = useLocalStorage("orders", []);
-  const [favourites, setFavourites] = useLocalStorage("favourites", []);
+
+  // Week 5 personal feature (Digit 3: Favourite items).
+  // Signed-in users save ONLY item ids under ce-favs-<uid>. Guests get a
+  // fixed empty list that is never written to localStorage.
+  const favouritesKey = user ? `ce-favs-${user.uid}` : "ce-favs-guest";
+  const [favourites, setFavourites] = useLocalStorage(favouritesKey, [], {
+    persist: Boolean(user),
+  });
 
   const count = cart.reduce((sum, line) => sum + line.qty, 0);
   const total = cart.reduce((sum, line) => sum + line.item.price * line.qty, 0);
@@ -38,29 +48,22 @@ function CartProvider({ children }) {
   }
 
   function isFavourite(itemId) {
-    return favourites.some((favourite) => favourite.item.id === itemId);
+    return user ? favourites.includes(itemId) : false;
   }
 
-  function toggleFavourite(item, vendor) {
-    setFavourites((currentFavourites) => {
-      const exists = currentFavourites.some(
-        (favourite) => favourite.item.id === item.id,
-      );
-      if (exists) {
-        return currentFavourites.filter(
-          (favourite) => favourite.item.id !== item.id,
-        );
-      }
-      return [
-        ...currentFavourites,
-        { item, vendorId: vendor.id, vendorName: vendor.name },
-      ];
-    });
+  function toggleFavourite(itemId) {
+    if (!user) return; // guests must log in before saving favourites
+    setFavourites((currentFavourites) =>
+      currentFavourites.includes(itemId)
+        ? currentFavourites.filter((id) => id !== itemId)
+        : [...currentFavourites, itemId],
+    );
   }
 
   function removeFavourite(itemId) {
+    if (!user) return;
     setFavourites((currentFavourites) =>
-      currentFavourites.filter((favourite) => favourite.item.id !== itemId),
+      currentFavourites.filter((id) => id !== itemId),
     );
   }
 

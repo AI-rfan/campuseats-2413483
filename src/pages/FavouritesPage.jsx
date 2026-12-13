@@ -1,14 +1,35 @@
 import MenuItemCard from '../components/MenuItemCard.jsx'
 import { ErrorMessage, Loading } from '../components/Status.jsx'
 import { useCart } from '../hooks/useCart.js'
-import { useVendors } from '../hooks/useVendor.js'
+import { useAllMenus, useVendors } from '../hooks/useVendor.js'
 
 function FavouritesPage() {
-  const { favourites, addToCart, removeFavourite } = useCart()
-  const { vendors, loading, error, reload } = useVendors()
+  const {
+    favourites,
+    favouritesLoading,
+    favouritesError,
+    addToCart,
+    removeFavourite,
+  } = useCart()
+  const { vendors, loading, error } = useVendors()
+  const vendorIds = vendors.map((vendor) => vendor.id)
+  const {
+    items: menuItems,
+    loading: menusLoading,
+    error: menusError,
+  } = useAllMenus(vendorIds)
 
-  if (loading) return <Loading message="Loading favourites..." />
-  if (error) return <ErrorMessage message={error} onRetry={reload} />
+  if (loading || favouritesLoading || menusLoading) {
+    return <Loading message="Loading favourites..." />
+  }
+  if (error || favouritesError || menusError) {
+    return (
+      <ErrorMessage
+        message={error ?? favouritesError ?? menusError}
+        onRetry={() => window.location.reload()}
+      />
+    )
+  }
 
   if (favourites.length === 0) {
     return (
@@ -18,15 +39,20 @@ function FavouritesPage() {
     )
   }
 
-  // Favourites are saved as item ids under ce-favs-<uid>, so look them up in
-  // the vendor menus to show their full details again.
-  // Week 6: vendor docs no longer embed a menu array (menus are a subcollection);
-  // the guard keeps this page from throwing until Checkpoint 5 reads the subcollection.
-  const savedItems = vendors.flatMap((vendor) =>
-    (vendor.menu ?? [])
-      .filter((item) => favourites.includes(item.id))
-      .map((item) => ({ item, vendor: { id: vendor.id, name: vendor.name } })),
-  )
+  // Favourites are item ids in favourites/{uid}.itemIds. Menus live in the
+  // vendors/{vendorId}/menu subcollection, so resolve the ids from the live
+  // menu items and skip any id that no longer matches an item.
+  const savedItems = menuItems
+    .filter((item) => favourites.includes(item.id))
+    .map((item) => {
+      const vendor = vendors.find((v) => v.id === item.vendorId)
+      if (!vendor) return null
+      return {
+        item: { ...item, vendorName: vendor.name },
+        vendor: { id: vendor.id, name: vendor.name },
+      }
+    })
+    .filter(Boolean)
 
   if (savedItems.length === 0) {
     return (

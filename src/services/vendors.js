@@ -28,6 +28,28 @@ export function subscribeToMenu(vendorId, onData, onError) {
   )
 }
 
+// Menus for several vendors at once: one listener per vendor subcollection.
+// Returns ONE cleanup that stops every listener.
+export function subscribeToAllMenus(vendorIds, onData, onError) {
+  const menus = new Map() // vendorId -> that vendor's menu items
+  const unsubscribes = vendorIds.map((vendorId) =>
+    onSnapshot(
+      collection(db, 'vendors', vendorId, 'menu'),
+      (snapshot) => {
+        menus.set(
+          vendorId,
+          snapshot.docs.map((d) => ({ id: d.id, vendorId, ...d.data() })),
+        )
+        onData([...menus.values()].flat())
+      },
+      onError,
+    ),
+  )
+  return () => {
+    for (const unsubscribe of unsubscribes) unsubscribe()
+  }
+}
+
 // One-off: copy public/api/vendors.json into Firestore. A batch writes all or nothing.
 export async function seedDemoData(vendors) {
   const batch = writeBatch(db)

@@ -1,19 +1,20 @@
-import { useAuth } from "../hooks/useAuth.js";
+import { useFavourites } from "../hooks/useFavourites.js";
 import { useLocalStorage } from "../hooks/useLocalStorage.js";
 import { CartContext } from "./cart-context.js";
 
 function CartProvider({ children }) {
-  const { user } = useAuth();
-
   const [cart, setCart] = useLocalStorage("cart", []);
 
-  // Week 5 personal feature (Digit 3: Favourite items).
-  // Signed-in users save ONLY item ids under ce-favs-<uid>. Guests get a
-  // fixed empty list that is never written to localStorage.
-  const favouritesKey = user ? `ce-favs-${user.uid}` : "ce-favs-guest";
-  const [favourites, setFavourites] = useLocalStorage(favouritesKey, [], {
-    persist: Boolean(user),
-  });
+  // Week 6 personal feature (Digit 3: Favourite items): favourites live in
+  // Firestore at favourites/{uid} (field itemIds), read live with onSnapshot.
+  // Guests get an empty list and never subscribe or write.
+  const {
+    favourites,
+    loading: favouritesLoading,
+    error: favouritesError,
+    toggleFavourite: writeFavouriteToggle,
+    removeFavourite: writeFavouriteRemove,
+  } = useFavourites();
 
   const count = cart.reduce((sum, line) => sum + line.qty, 0);
   const total = cart.reduce((sum, line) => sum + line.item.price * line.qty, 0);
@@ -47,30 +48,23 @@ function CartProvider({ children }) {
   }
 
   function isFavourite(itemId) {
-    return user ? favourites.includes(itemId) : false;
+    return favourites.includes(itemId);
   }
 
+  // `isFav` is the state BEFORE the click: true removes the id, false adds it.
   function toggleFavourite(itemId) {
-    if (!user) return; // guests must log in before saving favourites
-    setFavourites((currentFavourites) =>
-      currentFavourites.includes(itemId)
-        ? currentFavourites.filter((id) => id !== itemId)
-        : [...currentFavourites, itemId],
-    );
+    return writeFavouriteToggle(itemId, favourites.includes(itemId));
   }
 
   function removeFavourite(itemId) {
-    if (!user) return;
-    setFavourites((currentFavourites) =>
-      currentFavourites.filter((id) => id !== itemId),
-    );
+    return writeFavouriteRemove(itemId);
   }
 
   function clearCart() {
     setCart([]);
   }
 
-  const value = {cart, favourites, count, total, addToCart, changeQty, removeFromCart, clearCart, isFavourite, toggleFavourite, removeFavourite,};
+  const value = {cart, favourites, favouritesLoading, favouritesError, count, total, addToCart, changeQty, removeFromCart, clearCart, isFavourite, toggleFavourite, removeFavourite,};
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

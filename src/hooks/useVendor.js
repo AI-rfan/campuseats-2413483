@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { subscribeToMenu, subscribeToVendors, subscribeToVendor } from "../services/vendors.js";
+import {
+  subscribeToAllMenus,
+  subscribeToMenu,
+  subscribeToVendors,
+  subscribeToVendor,
+} from "../services/vendors.js";
 
 export function useVendors() {
   const [vendors, setVendors] = useState([]);
@@ -51,4 +56,33 @@ export function useVendor(vendorId) {
   }, [vendorId]);
 
   return { vendor, menu, loading: vendor === undefined && !error, error };
+}
+
+// Live menus for many vendors at once (used by FavouritesPage).
+// vendorIds is joined into a string so a new array with the same ids does not
+// resubscribe on every render.
+export function useAllMenus(vendorIds) {
+  const idsKey = vendorIds.join("|");
+  const [state, setState] = useState({
+    idsKey: "",
+    items: [],
+    loading: true,
+    error: null,
+  });
+
+  useEffect(() => {
+    const ids = idsKey ? idsKey.split("|") : [];
+    if (ids.length === 0) return; // nothing to subscribe to yet
+    const unsubscribe = subscribeToAllMenus(
+      ids,
+      (items) => setState({ idsKey, items, loading: false, error: null }),
+      (err) =>
+        setState({ idsKey, items: [], loading: false, error: err.message }),
+    );
+    return unsubscribe;
+  }, [idsKey]);
+
+  if (!idsKey) return { items: [], loading: false, error: null };
+  if (state.idsKey !== idsKey) return { items: [], loading: true, error: null };
+  return { items: state.items, loading: state.loading, error: state.error };
 }

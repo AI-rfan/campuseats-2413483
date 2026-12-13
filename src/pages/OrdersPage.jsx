@@ -1,7 +1,19 @@
-import { useCart } from '../hooks/useCart.js'
+import OrderStatus from '../components/OrderStatus.jsx'
+import { ErrorMessage, Loading } from '../components/Status.jsx'
+import { useMyOrders } from '../hooks/useMyOrders.js'
 
 function OrdersPage() {
-  const { orders } = useCart()
+  const { orders, loading, error } = useMyOrders()
+
+  if (loading) return <Loading message="Loading orders..." />
+  if (error) {
+    return (
+      <ErrorMessage
+        message={error}
+        onRetry={() => window.location.reload()}
+      />
+    )
+  }
 
   if (orders.length === 0) {
     return <p className="muted">You have no orders yet.</p>
@@ -11,20 +23,22 @@ function OrdersPage() {
     <section>
       <h2 className="section-title">Your orders</h2>
       <ul className="order-list">
-        {orders.map((order, index) => (
-          <li className="card" key={`${order.name}-${order.pickupTime}-${index}`}>
-            <h3>Order {index + 1}</h3>
-            <p className="muted">
-              {order.name} · Mahallah {order.mahallah} · Pickup at {order.pickupTime}
+        {orders.map((order) => (
+          <li key={order.id} className="card">
+            <p className="cart-name">
+              {order.vendorName} · pickup {order.pickupTime}
             </p>
-            <ul>
-              {order.items.map((line) => (
-                <li key={line.item.id}>
-                  {line.item.name} × {line.qty}
-                </li>
-              ))}
-            </ul>
-            <p className="cart-total">Total: RM {order.total.toFixed(2)}</p>
+            <p className="muted">
+              {order.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}
+            </p>
+            <p className="muted">
+              Placed{' '}
+              {order.createdAt
+                ? order.createdAt.toDate().toLocaleString('en-MY')
+                : 'just now'}
+            </p>
+            <p className="price">RM {order.total.toFixed(2)}</p>
+            <OrderStatus status={order.status} />
           </li>
         ))}
       </ul>

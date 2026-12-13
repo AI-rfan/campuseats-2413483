@@ -6,7 +6,6 @@ function CartProvider({ children }) {
   const { user } = useAuth();
 
   const [cart, setCart] = useLocalStorage("cart", []);
-  const [orders, setOrders] = useLocalStorage("orders", []);
 
   // Week 5 personal feature (Digit 3: Favourite items).
   // Signed-in users save ONLY item ids under ce-favs-<uid>. Guests get a
@@ -67,14 +66,11 @@ function CartProvider({ children }) {
     );
   }
 
-  function placeOrder(details) {
-    const order = { ...details, items: cart, total };
-    setOrders((currentOrders) => [...currentOrders, order]);
+  function clearCart() {
     setCart([]);
-    return order;
   }
 
-  const value = {cart, orders, favourites, count, total, addToCart, changeQty, removeFromCart, placeOrder, isFavourite, toggleFavourite, removeFavourite,};
+  const value = {cart, favourites, count, total, addToCart, changeQty, removeFromCart, clearCart, isFavourite, toggleFavourite, removeFavourite,};
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

@@ -11,8 +11,8 @@ import { useState } from 'react'
             errors.pickupTime = 'Pickup time must be between 7:00 am and 10:00 pm.'
         return errors
     }
-    function CheckoutForm({ onPlaceOrder }) {
-        const [values, setValues] = useState({ name: '', mahallah: '', pickupTime: '' })
+    function CheckoutForm({ defaultName = '', onPlaceOrder }) {
+        const [values, setValues] = useState({ name: defaultName, mahallah: '', pickupTime: '' })
         const [errors, setErrors] = useState({})
         
         // One handler for every input: the input's name matches a key in values.

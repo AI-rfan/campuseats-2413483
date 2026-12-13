@@ -20,8 +20,10 @@ function FavouritesPage() {
 
   // Favourites are saved as item ids under ce-favs-<uid>, so look them up in
   // the vendor menus to show their full details again.
+  // Week 6: vendor docs no longer embed a menu array (menus are a subcollection);
+  // the guard keeps this page from throwing until Checkpoint 5 reads the subcollection.
   const savedItems = vendors.flatMap((vendor) =>
-    vendor.menu
+    (vendor.menu ?? [])
       .filter((item) => favourites.includes(item.id))
       .map((item) => ({ item, vendor: { id: vendor.id, name: vendor.name } })),
   )

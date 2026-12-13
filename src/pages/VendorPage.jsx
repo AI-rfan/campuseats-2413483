@@ -1,30 +1,46 @@
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import MenuList from '../components/MenuList.jsx'
 import { ErrorMessage, Loading } from '../components/Status.jsx'
 import { useAuth } from '../hooks/useAuth.js'
 import { useCart } from '../hooks/useCart.js'
-import { useVendors } from '../hooks/useVendor.js'
+import { useVendor } from '../hooks/useVendor.js'
 
 function VendorPage() {
   const { id } = useParams()
-  const { vendors, loading, error, reload } = useVendors()
+  const { vendor, menu, loading, error } = useVendor(id)
   const { isFavourite } = useCart()
   const { user } = useAuth()
   const [favouritesOnly, setFavouritesOnly] = useState(false)
 
   if (loading) return <Loading message="Loading vendor..." />
-  if (error) return <ErrorMessage message={error} onRetry={reload} />
+  if (error) {
+    return (
+      <ErrorMessage
+        message={error}
+        onRetry={() => window.location.reload()}
+      />
+    )
+  }
+  if (!vendor) {
+    return (
+      <p className="muted">
+        Vendor not found. <Link to="/">Back to vendors</Link>
+      </p>
+    )
+  }
 
-  const vendor = vendors.find((item) => item.id === id)
-  if (!vendor) return <p className="muted">Vendor not found</p>
-
-  const visibleItems = vendor.menu.filter((item) =>
+  // Each cart line must know its vendor, so orders can be split per vendor.
+  const items = menu.map((item) => ({ ...item, vendorName: vendor.name }))
+  const visibleItems = items.filter((item) =>
     favouritesOnly ? isFavourite(item.id) : true
   )
 
   return (
     <>
+      <p>
+        <Link to="/">All vendors</Link>
+      </p>
       <h2 className="section-title">Menu: {vendor.name}</h2>
       <p className="muted">{vendor.location} · Open: {vendor.openHours}</p>
       {user && (

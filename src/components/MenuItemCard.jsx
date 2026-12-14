@@ -7,7 +7,11 @@ function MenuItemCard({ item, onAdd, isFavourite, onToggleFavourite, vendor }) {
   return (
     <div className="card">
       <div className="card-top">
-        <div className="thumb">{item.name.charAt(0)}</div>
+        {item.photoUrl ? (
+          <img className="photo" src={item.photoUrl} alt={item.name} />
+        ) : (
+          <div className="thumb">{item.name.charAt(0)}</div>
+        )}
         {user ? (
           <button
             type="button"

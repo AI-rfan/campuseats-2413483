@@ -12,6 +12,7 @@ import RegisterPage from "./pages/RegisterPage.jsx";
 import SeedPage from "./pages/SeedPage.jsx";
 import BecomeVendorPage from "./pages/BecomeVendorPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
+import DashboardPage from "./pages/DashboardPage.jsx";
 import { AuthProvider } from "./context/AuthProvider.jsx";
 import CartProvider from "./context/CartProvider.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
@@ -53,6 +54,9 @@ function App() {
                 {import.meta.env.DEV && (
                   <Route path="seed" element={<SeedPage />} />
                 )}
+              </Route>
+              <Route element={<RoleRoute roles={['vendor']} />}>
+                <Route path="dashboard" element={<DashboardPage />} />
               </Route>
               <Route path="*" element={<NotFoundPage />} />
             </Route>

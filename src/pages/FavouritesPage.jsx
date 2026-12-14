@@ -48,7 +48,11 @@ function FavouritesPage() {
       const vendor = vendors.find((v) => v.id === item.vendorId)
       if (!vendor) return null
       return {
-        item: { ...item, vendorName: vendor.name },
+        item: {
+          ...item,
+          vendorName: vendor.name,
+          vendorOwnerUid: vendor.ownerUid ?? null,
+        },
         vendor: { id: vendor.id, name: vendor.name },
       }
     })

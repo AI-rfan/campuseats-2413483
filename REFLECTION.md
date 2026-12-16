@@ -24,3 +24,19 @@ Ans: I kept orders as a top-level collection so students, vendors can read and u
 
 3. which Firestore path and fields hold its data, and which line of your code reads it?
 Ans: I store my favourite items at favourites/{uid} (one document per signed-in user, keyed by their Auth UID), using a single itemIds array to hold the saved menu item IDs. Updates go through toggleFavourite in src/services/favourites.js, which runs setDoc(doc(db, 'favourites', uid), { itemIds: isFav ? arrayRemove(itemId) : arrayUnion(itemId) }, { merge: true }) so each click safely adds or removes one ID and creates the doc on my first heart without wiping other fields. Guests never read or write anything because useFavourites.js returns early when uid is missing. On FavouritesPage, those saved IDs get matched against useVendors() and useAllMenus(vendorIds) so the page always pulls live items from the menu subcollections. The line in src/services/favourites.js that reads them live is: js onSnapshot(doc(db, 'favourites', uid), (snap) => onData(snap.exists() ? (snap.data().itemIds ?? []) : []), onError)
+
+# Week 7
+
+1. Copy one rule from your firestore.rules (the order or the menu rule) and explain it line by line: who is allowed, and which condition stops everyone else.
+Ans: match /menu/{itemId} {
+    allow read: if true;
+    allow create, update, delete: if isAdmin() || (signedIn() && vendorOwner(vendorId) == request.auth.uid);
+}
+
+The first line matches any item inside a vendor's menu subcollection. allow read: if true; lets anyone see the menu, even guests who aren't logged in. The next line only lets someone add, edit, or delete items if they're an admin or signed in with a UID that matches that shop's ownerUid (vendorOwner(vendorId) == request.auth.uid). Putting signedIn() before request.auth.uid stops guests from causing a null error when the rule runs. Anyone else, like a student or another shop owner, fails both checks so Firestore blocks their write.
+
+2. For users, vendors, menu and orders: who can read and who can write each one, according to your rules?
+Ans: Only the owner or an admin can read users/{uid}, users can create it as student and update it without changing role, while only admins can change roles or delete it. Approved vendors/{vendorId} are public , signed-in users can apply as a closed, unapproved shop under their own UID, owners can edit it without touching approved or ownerUid, and admins have full control. Anyone can read vendors/{vendorId}/menu/{itemId}, but only that shop's owner or an admin can edit it. For orders/{orderId}, only the student, vendor owner, or admin can read it; students create it as Received and can only change pickupTime or delete it while it's still Received, while the vendor can only update status. For my favourites/{uid} feature, only the logged-in owner can read or write their own doc.
+
+3. Why is hiding the vendor buttons in React not enough to stop a student changing a menu price? What actually stops it?
+Ans: Hiding the vendor buttons in React or using RoleRoute only removes them from the screen, not from the database. Because React runs inside the browser, a student can still bypass the page and send their own updateDoc call straight to Firestore to change a menu price. What actually stops this is firestore.rules, because Google checks those rules on its server every time someone tries to read or write data. So if a student tries running updateDoc from the browser console, Firestore sees they are not the shop owner or an admin and blocks it with permission-denied.

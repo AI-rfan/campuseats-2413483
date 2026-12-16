@@ -1,0 +1,109 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function userDoc() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(userDoc())
+        && get(userDoc()).data.role == 'admin';
+    }
+
+    function vendorOwner(vendorId) {
+      return get(/databases/$(database)/documents/vendors/$(vendorId)).data.ownerUid;
+    }
+
+    match /users/{uid} {
+      allow read: if isUser(uid) || isAdmin();
+      // A new account can only create its own profile, and always as a student.
+      allow create: if isUser(uid) && request.resource.data.role == 'student';
+      // The owner may edit their profile (e.g. fill in an empty name) but never
+      // their own role; only an admin can change a role (approveVendor).
+      allow update: if isAdmin()
+        || (isUser(uid) && request.resource.data.role == resource.data.role);
+      allow delete: if isAdmin();
+    }
+
+    match /vendors/{vendorId} {
+      // Approved stalls are public; an owner can read their own application;
+      // an admin can read everything (pending applications, seeding).
+      allow read: if resource.data.approved == true
+        || isAdmin()
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+
+      // A student applies for a stall: their own uid, not approved, closed.
+      // An admin can create any vendor document (seed).
+      allow create: if isAdmin()
+        || (signedIn()
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.approved == false
+          && request.resource.data.isOpen == false);
+
+      // An admin approves stalls (approveVendor / seed). An owner may update
+      // their own stall (e.g. isOpen) without changing approved or ownerUid.
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.ownerUid == request.auth.uid
+          && request.resource.data.approved == resource.data.approved
+          && request.resource.data.ownerUid == resource.data.ownerUid);
+      allow delete: if isAdmin();
+
+      match /menu/{itemId} {
+        allow read: if true;
+        // Only the stall's owner (or an admin, for seed) writes menu items.
+        allow write: if isAdmin()
+          || (signedIn() && vendorOwner(vendorId) == request.auth.uid);
+      }
+    }
+
+    match /orders/{orderId} {
+      allow read: if signedIn()
+        && (resource.data.studentUid == request.auth.uid
+          || resource.data.vendorOwnerUid == request.auth.uid
+          || isAdmin());
+
+      // Create: a signed-in student places an order in their own name, it
+      // starts as Received, and the copied owner matches the stall's owner.
+      allow create: if signedIn()
+        && request.resource.data.studentUid == request.auth.uid
+        && request.resource.data.status == 'Received'
+        && request.resource.data.vendorOwnerUid == vendorOwner(request.resource.data.vendorId);
+
+      // Update (vendor): the stall owner may only change the status field.
+      allow update: if signedIn()
+        && resource.data.vendorOwnerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+
+      // Update (student): only the pickup time may change, and only while the
+      // order is still Received. (Two allow update lines are fine: Firestore
+      // allows the write if either one is true.)
+      allow update: if signedIn()
+        && resource.data.studentUid == request.auth.uid
+        && resource.data.status == 'Received'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pickupTime']);
+
+      // Delete (student): cancel the order, only while it is still Received.
+      allow delete: if signedIn()
+        && resource.data.studentUid == request.auth.uid
+        && resource.data.status == 'Received';
+    }
+
+    // Week 7 personal feature (Digit 3: Favourite items): only the signed-in
+    // owner reads or writes favourites/{uid}. No guests, no other user's doc.
+    match /favourites/{uid} {
+      allow read, write: if isUser(uid);
+    }
+  }
+}

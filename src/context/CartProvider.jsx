@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { isFavouriteId, toggleFavouriteId } from "../features.js";
 import { useFavourites } from "../hooks/useFavourites.js";
 import { useLocalStorage } from "../hooks/useLocalStorage.js";
 import { CartContext } from "./cart-context.js";
@@ -64,13 +65,21 @@ function CartProvider({ children }) {
   }, [setCart]);
 
   const isFavourite = useCallback(
-    (itemId) => favourites.includes(itemId),
+    (itemId) => isFavouriteId(favourites, itemId),
     [favourites],
   );
 
   // `isFav` is the state BEFORE the click: true removes the id, false adds it.
   const toggleFavourite = useCallback(
-    (itemId) => writeFavouriteToggle(itemId, favourites.includes(itemId)),
+    (itemId) => {
+      // The pure helper decides the next list: an id that disappeared was
+      // removed, one that is still there was added. Firestore makes the same
+      // change atomically with arrayRemove / arrayUnion, and onSnapshot brings
+      // the new list back.
+      const nextIds = toggleFavouriteId(favourites, itemId);
+      const isFavBefore = !isFavouriteId(nextIds, itemId);
+      return writeFavouriteToggle(itemId, isFavBefore);
+    },
     [writeFavouriteToggle, favourites],
   );
 

@@ -40,3 +40,18 @@ Ans: Only the owner or an admin can read users/{uid}, users can create it as stu
 
 3. Why is hiding the vendor buttons in React not enough to stop a student changing a menu price? What actually stops it?
 Ans: Hiding the vendor buttons in React or using RoleRoute only removes them from the screen, not from the database. Because React runs inside the browser, a student can still bypass the page and send their own updateDoc call straight to Firestore to change a menu price. What actually stops this is firestore.rules, because Google checks those rules on its server every time someone tries to read or write data. So if a student tries running updateDoc from the browser console, Firestore sees they are not the shop owner or an admin and blocks it with permission-denied.
+
+# Week 8
+
+1. List your tests (at least 3). For each: what it checks, and what bug it would catch.
+Ans:
+- `validation.test.js` (`validateCheckout`): makes sure a normal order goes through, blank fields show errors, and a late pickup time like `23:15` gives an error with `"between"`. It would catch broken form checks or letting students place orders after closing hours.
+- `MenuItemCard.test.jsx`: mocks `useAuth`, then checks that the item name and `RM 7.50` price show up, clicking add calls `onAdd` with that item, and the button is disabled when sold out. It would catch wrong price formatting, a broken add button, or users being able to add sold-out food.
+- `ProtectedRoute.test.jsx`: mocks `useAuth` to check that guests get sent to the login page while logged-in users can open the orders page. It would catch guests getting into private pages or signed-in users getting pushed back to login.
+- `features.test.js` (`toggleFavouriteId` and `isFavouriteId`): tests adding and removing a favourite, toggling twice to get back the same list, and making sure the original array isn't changed directly, plus empty lists, duplicates, and `null` IDs. It would catch mutation bugs where React doesn't update the screen, or crashes when the list is empty or has bad data.
+
+2. Your deployment: the steps you ran, your live URL, and one problem you hit (e.g. 404 on refresh) with its fix.
+Ans: I set up firebase.json (pointing Hosting public to dist with a '**' rewrite to index.html, plus firestore.rules) and .firebaserc for campuseats-2413483, added a "deploy": "npm run build && firebase deploy" script to package.json, then ran firebase login and npm run deploy. My live URL is https://campuseats-2413483.web.app. One problem I hit was [pick the real one that happened to you: e.g. my fig-2-2-playground-denied.png screenshot was saved as ig-2-2-... and README.md had reset to the Vite template, so I renamed it with git mv and rebuilt the README / OR Google sign-in failed on the live domain until I added campuseats-2413483.web.app under Auth → Settings → Authorized domains].
+
+3. One decision from Weeks 5–8 you would make differently now, and why.
+Ans: I would have saved vendorOwnerUid on each menu item and cart item from the start in Week 6 instead of leaving it until Week 7. Waiting meant I had to go back and update both VendorPage.jsx and FavouritesPage.jsx later, and my older test orders ended up with vendorOwnerUid: null so I had to place fresh orders before testing the security rules.

@@ -41,7 +41,13 @@ Add a new section every week, before you tag. Did not use AI? Write "None" under
 - One thing the AI got wrong and how I fixed it: It told me to edit src/hooks/useVendors.js, but that file doesn't exist — both hooks are in src/hooks/useVendor.js. I checked my repo first and edited the right file.
 
 ## Week 7
-- Tool(s): Gemini (guidance only)
+- Tool(s): Gemini
 - What I asked for: How to set up the Week 7 rules and roles so my Favourite items feature stays owner-only, and how to test those rules properly.
 - What I kept, changed or rejected, and why: I kept its advice to make favourites/{uid} readable and writable only by the signed-in owner. I also waited to publish firestore.rules until after I set my admin role, re-seeded, and assigned ownerUid, so seed wouldn't get blocked. It pointed out that items added to the cart from FavouritesPage also need vendorOwnerUid, not just items from VendorPage, so I updated both.
 - One thing the AI got wrong and how I fixed it: It first only mentioned adding vendorOwnerUid in VendorPage.jsx, which would have left favourites-added cart items with no owner. It also told me to run updateDoc(doc(db, )) in the browser console to test rules, but that doesn't work in a Vite app. I fixed the first by updating FavouritesPage.jsx too, and tested the denied price update in the Firebase Rules Playground instead.
+
+## Week 8
+- Tool(s): Gemini 
+- What I asked for: Help with the Week 8 parts that affect my Favourite items feature — mainly moving the favourite logic into pure helpers in src/features.js and writing tests for them, and checking that the lazy-loaded chunks actually split in the build.
+- What I kept, changed or rejected, and why: I kept its idea of pulling the favourite logic out of the components into pure helpers so they're simple to test, and wrote tests for those helpers. I also checked the build output like it suggested. I skipped `npm audit fix` so the lockfile wouldn't change right before the deadline.
+- One thing the AI got wrong and how I fixed it: It said React.lazy would remove SeedPage from the production build, but npm run build still output SeedPage-QrSRpNOk.js in dist/assets/. I looked at the build output myself and saw it's fine because the /seed route isn't registered in prod.

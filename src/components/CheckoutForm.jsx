@@ -1,16 +1,8 @@
 import { useState } from 'react'
+import { validateCheckout } from '../validation.js'
     const MAHALLAHS = ['Ali', 'Aminah', 'Faruq', 'Asiah', 'Bilal', 'Hafsa', 'Uthman','Zubair']
     
-    // A plain function: values in, errors object out. Empty object = valid.
-    function validate(values) {
-        const errors = {}
-        if (values.name.trim().length < 3) errors.name = 'Enter your name (at least 3 characters).'
-        if (!values.mahallah) errors.mahallah = 'Choose a mahallah.'
-        if (!values.pickupTime) errors.pickupTime = 'Choose a pickup time.'
-        else if (values.pickupTime < '07:00' || values.pickupTime > '22:00')
-            errors.pickupTime = 'Pickup time must be between 7:00 am and 10:00 pm.'
-        return errors
-    }
+    // The checks live in src/validation.js (a pure function, easy to test).
     function CheckoutForm({ defaultName = '', onPlaceOrder }) {
         const [values, setValues] = useState({ name: defaultName, mahallah: '', pickupTime: '' })
         const [errors, setErrors] = useState({})
@@ -23,7 +15,7 @@ import { useState } from 'react'
         
         function handleSubmit(event) {
             event.preventDefault() // stop the page reloading
-            const found = validate(values)
+            const found = validateCheckout(values)
             setErrors(found)
             if (Object.keys(found).length === 0) {
                 onPlaceOrder(values)

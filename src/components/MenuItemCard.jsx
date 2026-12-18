@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../hooks/useAuth.js'
 
@@ -49,4 +50,5 @@ function MenuItemCard({ item, onAdd, isFavourite, onToggleFavourite, vendor }) {
   )
 }
 
-export default MenuItemCard
+// re-render only when item or onAdd change
+export default memo(MenuItemCard)

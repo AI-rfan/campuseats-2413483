@@ -1,9 +1,14 @@
+import { useCallback, useMemo } from "react";
 import { useFavourites } from "../hooks/useFavourites.js";
 import { useLocalStorage } from "../hooks/useLocalStorage.js";
 import { CartContext } from "./cart-context.js";
 
+// One shared empty array: a new [] on every render would change the identity
+// of useLocalStorage's setter and break the stable useCallback functions below.
+const EMPTY_CART = [];
+
 function CartProvider({ children }) {
-  const [cart, setCart] = useLocalStorage("cart", []);
+  const [cart, setCart] = useLocalStorage("cart", EMPTY_CART);
 
   // Week 6 personal feature (Digit 3: Favourite items): favourites live in
   // Firestore at favourites/{uid} (field itemIds), read live with onSnapshot.
@@ -16,55 +21,96 @@ function CartProvider({ children }) {
     removeFavourite: writeFavouriteRemove,
   } = useFavourites();
 
-  const count = cart.reduce((sum, line) => sum + line.qty, 0);
-  const total = cart.reduce((sum, line) => sum + line.item.price * line.qty, 0);
+  // useCallback: the SAME function every render, so memo(MenuItemCard) can skip work.
+  const addToCart = useCallback(
+    (item) => {
+      setCart((currentCart) => {
+        const existing = currentCart.find((line) => line.item.id === item.id);
+        if (existing) {
+          return currentCart.map((line) =>
+            line.item.id === item.id ? { ...line, qty: line.qty + 1 } : line,
+          );
+        }
+        return [...currentCart, { item, qty: 1 }];
+      });
+    },
+    [setCart],
+  );
 
-  function addToCart(item) {
-    setCart((currentCart) => {
-      const existing = currentCart.find((line) => line.item.id === item.id);
-      if (existing) {
-        return currentCart.map((line) =>
-          line.item.id === item.id ? { ...line, qty: line.qty + 1 } : line,
-        );
-      }
-      return [...currentCart, { item, qty: 1 }];
-    });
-  }
+  const changeQty = useCallback(
+    (itemId, delta) => {
+      setCart((currentCart) =>
+        currentCart
+          .map((line) =>
+            line.item.id === itemId ? { ...line, qty: line.qty + delta } : line,
+          )
+          .filter((line) => line.qty > 0),
+      );
+    },
+    [setCart],
+  );
 
-  function changeQty(itemId, delta) {
-    setCart((currentCart) =>
-      currentCart
-        .map((line) =>
-          line.item.id === itemId ? { ...line, qty: line.qty + delta } : line,
-        )
-        .filter((line) => line.qty > 0),
-    );
-  }
+  const removeFromCart = useCallback(
+    (itemId) => {
+      setCart((currentCart) =>
+        currentCart.filter((line) => line.item.id !== itemId),
+      );
+    },
+    [setCart],
+  );
 
-  function removeFromCart(itemId) {
-    setCart((currentCart) =>
-      currentCart.filter((line) => line.item.id !== itemId),
-    );
-  }
+  const clearCart = useCallback(() => {
+    setCart([]);
+  }, [setCart]);
 
-  function isFavourite(itemId) {
-    return favourites.includes(itemId);
-  }
+  const isFavourite = useCallback(
+    (itemId) => favourites.includes(itemId),
+    [favourites],
+  );
 
   // `isFav` is the state BEFORE the click: true removes the id, false adds it.
-  function toggleFavourite(itemId) {
-    return writeFavouriteToggle(itemId, favourites.includes(itemId));
-  }
+  const toggleFavourite = useCallback(
+    (itemId) => writeFavouriteToggle(itemId, favourites.includes(itemId)),
+    [writeFavouriteToggle, favourites],
+  );
 
-  function removeFavourite(itemId) {
-    return writeFavouriteRemove(itemId);
-  }
+  const removeFavourite = useCallback(
+    (itemId) => writeFavouriteRemove(itemId),
+    [writeFavouriteRemove],
+  );
 
-  function clearCart() {
-    setCart([]);
-  }
-
-  const value = {cart, favourites, favouritesLoading, favouritesError, count, total, addToCart, changeQty, removeFromCart, clearCart, isFavourite, toggleFavourite, removeFavourite,};
+  // useMemo: a new context value object only when one of its inputs changes.
+  const value = useMemo(() => {
+    const count = cart.reduce((sum, line) => sum + line.qty, 0);
+    const total = cart.reduce((sum, line) => sum + line.item.price * line.qty, 0);
+    return {
+      cart,
+      favourites,
+      favouritesLoading,
+      favouritesError,
+      count,
+      total,
+      addToCart,
+      changeQty,
+      removeFromCart,
+      clearCart,
+      isFavourite,
+      toggleFavourite,
+      removeFavourite,
+    };
+  }, [
+    cart,
+    favourites,
+    favouritesLoading,
+    favouritesError,
+    addToCart,
+    changeQty,
+    removeFromCart,
+    clearCart,
+    isFavourite,
+    toggleFavourite,
+    removeFavourite,
+  ]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
